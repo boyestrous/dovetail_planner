@@ -66,7 +66,7 @@
 
   // The templates for one joint. g draws in template coordinates: x from the board's left edge, y down from the template's top.
   function templates(G) {
-    const {w, d, tt, lap, D, pt, pp, blind} = G, list = [];
+    const {w, D, pt} = G, list = [];
     const edges = (g, h) => { g.stroke([[0, 0], [0, h]], {w: 0.35}); g.stroke([[w, 0], [w, h]], {w: 0.35}); };
     const base = (g, y, label) => {
       g.stroke([[-4, y], [w + 4, y]], {w: 0.3, dash: [2, 1.2]});
@@ -74,7 +74,7 @@
     };
     // Tail board face: the end of the board at the top.
     const hA = pt + D + 16;
-    list.push({title: 'Tail board, face', note: 'Top edge on the end of the board, side edges on its edges. Grey is waste.', h: hA, draw(g) {
+    list.push({title: 'Tail board, outside face', note: 'Top edge on the end of the board, side edges on its edges. Grey is waste.', h: hA, draw(g) {
       const T = pl => pl.map(([x, y]) => [x, y + pt]);
       g.fill([[0, 0], [w, 0], [w, pt + D], [0, pt + D]], 0.82);
       for (const pl of G.tails) g.fill(T(pl), 1);
@@ -84,28 +84,6 @@
       if (pt) { g.stroke([[0, pt], [w, pt]], {w: 0.2, dash: [0.6, 0.8], gray: 0.3}); g.text(w - 2, pt + 2.6, 6, 'pin board face', {gray: 0.3, align: 'right'}); }
       base(g, pt + D, 'baseline');
     }});
-    // Pin board end grain: outside face at the top.
-    list.push({title: 'Pin board, end grain', note: 'Top edge on the outside face. Grey is waste' + (blind ? '; the lap stays solid.' : '.'), h: d, draw(g) {
-      const R = [[0, 0], [w, 0], [w, d], [0, d]];
-      for (const pl of G.sockets) g.fill(pl, 0.82);
-      for (const pl of G.sockets) g.stroke(pl, {close: true, w: 0.35});
-      g.stroke(R, {close: true, w: 0.35});
-      if (lap) { g.stroke([[0, lap], [w, lap]], {w: 0.2, dash: [0.6, 0.8], gray: 0.3}); }
-    }});
-    // Pin board faces: where the sockets cross each face, from the end down to the baseline.
-    const hF = pp + tt + 10;
-    const face = (title, z, note) => list.push({title, note, h: hF, draw(g) {
-      for (const [a, b] of intervals(G.sockets, z)) {
-        g.fill([[a, 0], [b, 0], [b, pp + tt], [a, pp + tt]], 0.82);
-        g.stroke([[a, 0], [a, pp + tt]], {w: 0.35}); g.stroke([[b, 0], [b, pp + tt]], {w: 0.35});
-      }
-      edges(g, hF);
-      g.stroke([[0, 0], [w, 0]], {w: 0.35});
-      if (pp) { g.stroke([[0, pp], [w, pp]], {w: 0.2, dash: [0.6, 0.8], gray: 0.3}); g.text(w - 2, pp + 2.6, 6, 'tail board face', {gray: 0.3, align: 'right'}); }
-      base(g, pp + tt, 'baseline');
-    }});
-    if (!blind) face('Pin board, outside face', 0.001, 'Top edge on the end of the board. Saw on the waste side of each line.');
-    face('Pin board, inside face', d - 0.001, 'Top edge on the end of the board. Saw on the waste side of each line.');
     return list;
   }
 
@@ -147,7 +125,7 @@
         fill: (pts, c) => g0.fill(pts.map(([a, b]) => [a + ox, b + oy]), c),
         text: (a, b, s, str, o) => g0.text(a + ox, b + oy, s, str, o),
       };
-      g0.text(M, y + 4, 9.5, `${pc.ti + 1}. ${pc.t.title}` + (nt > 1 ? ` (part ${pc.i + 1} of ${nt})` : ''), {bold: true});
+      g0.text(M, y + 4, 9.5, `${pc.t.title}` + (nt > 1 ? ` (part ${pc.i + 1} of ${nt})` : ''), {bold: true});
       g0.text(M, y + 8.5, 7, pc.t.note + (nt > 1 ? ' Overlap the parts so the rulers line up.' : ''), {gray: 0.25});
       g0.clip(M, oy - 1, PW, pc.t.h + RULER);
       pc.t.draw(g);
