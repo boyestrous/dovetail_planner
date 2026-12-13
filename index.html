@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dovetail layout planner</title>
+<meta name="claude:search" content="A dovetail joint layout calculator for woodworkers, for through, half-blind and houndstooth dovetails with even, variable-width, unevenly spaced or grouped-pin layouts, plus proud pins or tails a rotatable 3D model with STEP and STL download, and a full-size printable PDF template to glue on the wood. Enter board width, thickness, number of tails, slope ratio and pin sizes, and it works out each tail's width and draws the tails on the board end and the pins on the mating board, with a marking-out table. Works like a through-dovetail spacing calculator or joinery layout tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#15110d);--ink:light-dark(#1d1712,#f2ebe2);--mute:light-dark(#6d6259,#a89c90);
+--band:light-dark(#4a2f1d,#2a1c12);--bandink:#f6eadb;
+--wood:light-dark(#e3bf8a,#c99a5e);--grain:light-dark(#c99a5e,#a87a42);--waste:light-dark(#f3ece3,#241c15);
+--pencil:#1f5fd1;--line:light-dark(#e2d8cc,#3a2f25);--field:light-dark(#fbf8f4,#1e1812);--bad:#c22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,system-ui,sans-serif;font-stretch:112%;margin:0}
+header p{margin:6px 0 0;opacity:.8}
+main{padding:20px 16px 48px;display:grid;gap:28px;grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:14px;align-content:start}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+label small{font-weight:400;color:var(--mute)}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--pencil);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--field);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--band);color:var(--bandink)}
+button.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:6px;background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.out{display:grid;gap:22px;align-content:start}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end}
+.big{font:800 clamp(44px,8vw,72px)/1 Archivo,system-ui,sans-serif;font-stretch:112%;color:var(--ink)}
+.fig b{display:block;font:800 26px/1.1 Archivo,system-ui,sans-serif;font-stretch:112%}
+.fig span{font-size:13px;color:var(--mute)}
+.err{color:var(--bad);font-weight:600;margin:0}
+h2{font:800 22px/1.2 Archivo,system-ui,sans-serif;font-stretch:112%;margin:0 0 4px}
+.cap{margin:0 0 8px;color:var(--mute);font-size:14px}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:13px Archivo,system-ui,sans-serif;fill:var(--ink)}
+svg .lbl{font-weight:600}
+svg .pen{fill:var(--pencil)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.t td:first-child{font-weight:600}
+tr.s td,tr.st td{color:var(--mute);font-size:14px}
+.panel{display:grid;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips:empty{display:none}
+.chips button{min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:22px;background:var(--field);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chips button:hover{border-color:var(--ink)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.list label{font-weight:400;font-size:13px}
+#m3{display:block;width:100%;height:clamp(280px,55vw,460px);border:1.5px solid var(--line);border-radius:8px;background:var(--waste);touch-action:none;cursor:grab}
+#m3:active{cursor:grabbing}
+#m3:focus-visible{outline:3px solid var(--pencil);outline-offset:1px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:10px}
+.inl{display:flex;align-items:center;gap:10px;flex:1 1 220px}
+.inl input{min-height:44px;padding:0;border:0;background:none;accent-color:var(--band)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--band)}
+.sub{margin:4px 0 0;font-weight:600;font-size:14px}
+.sub small{font-weight:400;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Dovetail layout planner</h1>
+<p>Set the board and slope; the tail widths, drawing and marking positions update as you type.</p>
+</div></header>
+<main>
+<form id="f" autocomplete="off">
+  <label>Joint type
+    <select id="j"></select>
+    <small id="jdesc"></small>
+  </label>
+  <label>Spacing
+    <select id="mode"></select>
+    <small id="mdesc"></small>
+  </label>
+  <label>Units
+    <div class="seg" id="units">
+      <button type="button" data-u="mm">mm</button><button type="button" data-u="cm">cm</button><button type="button" data-u="in">inch</button>
+    </div>
+  </label>
+  <label>Board width <input id="w" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label>Pin board thickness <small id="ddesc">Sets the baseline on the tail board</small><input id="d" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label>Tail board thickness <small>Sets the baseline on the pin board</small><input id="tt" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label id="lapw">Lap <small>Solid wood left on the pin board's outside face</small><input id="lap" type="number" step="any" min="0" inputmode="decimal"></label>
+  <label>Number of tails <small id="ndesc" hidden>Main tails, not counting the small grouped ones</small><input id="n" type="number" step="1" min="1" max="40" inputmode="numeric"></label>
+  <div class="row">
+    <label>Slope <select id="r"><option value="5">1:5</option><option value="6">1:6</option><option value="7">1:7</option><option value="8">1:8</option><option value="c">Custom</option></select></label>
+    <label id="rcw" hidden>1 : <input id="rc" type="number" step="any" min="1" inputmode="decimal"></label>
+  </div>
+  <label id="pw_">Pin width <small>At its narrow face</small><input id="p" type="number" step="0.1" min="0" inputmode="decimal"></label>
+  <label id="Tw">Tail width <small>Every tail, at its widest</small><input id="T" type="number" step="0.1" min="0" inputmode="decimal"></label>
+  <label>Half-pin width <small>At each edge, narrow face</small><input id="h" type="number" step="0.1" min="0" inputmode="decimal"></label>
+  <div id="grpw" class="panel">
+    <label>Group the pins <select id="ga"><option value="edges">At both edges</option><option value="between">Between every tail</option></select></label>
+    <div class="row">
+      <label>Small tails per group <input id="gc" type="number" step="1" min="1" max="5" inputmode="numeric"></label>
+      <label>Small tail width <small>At its widest</small><input id="st" type="number" step="any" min="0" inputmode="decimal"></label>
+    </div>
+  </div>
+  <div id="listw" class="panel">
+    <div class="chips" id="presets"></div>
+    <div id="lists"></div>
+  </div>
+  <div class="row" id="houndw">
+    <label>Short pin width <small>Narrow face</small><input id="sp" type="number" step="any" min="0" inputmode="decimal"></label>
+    <label>Short pin depth <small>% of tail length</small><input id="sk" type="number" step="1" min="1" max="99" inputmode="numeric"></label>
+  </div>
+  <div class="panel">
+    <label class="chk"><input type="checkbox" id="ppOn"> Proud pins</label>
+    <label id="ppw">Pins stand proud by <input id="pp" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <label class="chk" id="ptOnw"><input type="checkbox" id="ptOn"> Proud tails</label>
+    <label id="ptw">Tails stand proud by <input id="pt" type="number" step="0.1" min="0" inputmode="decimal"></label>
+    <small id="ptnote" class="note">Half-blind tails sit behind the lap, so they can’t stand proud.</small>
+  </div>
+  <button type="button" class="btn" id="reset">Reset to example</button>
+</form>
+
+<section class="out" aria-live="polite">
+  <div>
+    <div class="figs" id="figs"></div>
+    <p class="err" id="err" hidden></p>
+  </div>
+  <div>
+    <h2>Tail board, face view</h2>
+    <p class="cap">End of the board at the top. Blue dashed line is the baseline; shaded gaps are waste.</p>
+    <svg id="tails" role="img" aria-label="Tail board with tails drawn"></svg>
+  </div>
+  <div>
+    <h2>Pin board, end grain</h2>
+    <p class="cap" id="pcap"></p>
+    <svg id="pins" role="img" aria-label="Pin board end with pins drawn"></svg>
+  </div>
+  <div>
+    <h2>3D model</h2>
+    <p class="cap">Drag to turn it, scroll or pinch to zoom, or use the arrow keys. The lighter board is the tail board.</p>
+    <canvas id="m3" tabindex="0" aria-label="3D model of the joint, drag to rotate"></canvas>
+    <p class="err" id="m3err" hidden>This browser can’t show 3D graphics (WebGL is off), but the STL download still works.</p>
+    <div class="ctl">
+      <label class="inl">Separate the boards <input type="range" id="sep" min="0" max="1" step="0.01" value="0"></label>
+      <button type="button" class="btn" id="view">Reset view</button>
+      <button type="button" class="btn" id="step">Download STEP</button>
+      <button type="button" class="btn" id="stl">Download STL</button>
+    </div>
+    <p class="note" id="stlmsg">Both files are in millimetres. STEP gives each board as its own solid for FreeCAD or other CAD, fitted together; STL is a mesh of the boards as shown, for slicers.</p>
+  </div>
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap">
+      <h2>Marking out</h2>
+      <button type="button" class="btn" id="copy">Copy table</button>
+    </div>
+    <p class="cap">Measured from the left edge of the board.</p>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+  <div>
+    <h2>Full-size template</h2>
+    <p class="cap">A PDF of the tail board face, the pin board end and the pin board faces at actual size, to print and glue to the wood. Wide boards are split across pages with rulers to line the parts up.</p>
+    <div class="ctl">
+      <label class="inl" style="flex:0 1 200px">Paper <select id="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <button type="button" class="btn" id="pdf">Download template (PDF)</button>
+    </div>
+    <p class="note" id="pdfmsg">Print at 100% or “Actual size”, never “Fit to page”, then check the printed ruler against a real one before gluing.</p>
+  </div>
+</section>
+</main>
+
+<script src="js/model3d.js"></script>
+<script src="js/step.js"></script>
+<script src="js/template.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const F = {mm:1, cm:10, in:25.4};
+const TYPES = {
+  through:   {name:'Through', blind:0, hound:0, desc:'Tails and pins show on both faces. The classic box and carcase joint.'},
+  half:      {name:'Half-blind', blind:1, hound:0, desc:'The pin board keeps a solid lap on its face, so the joint is hidden from the front. The usual drawer-front joint.'},
+  hound:     {name:'Houndstooth', blind:0, hound:1, desc:'Each tail is split at the end by a short pin that stops partway down, giving a decorative double tooth.'},
+  houndhalf: {name:'Houndstooth, half-blind', blind:1, hound:1, desc:'Houndstooth tails with a lap on the pin board, for decorative drawer fronts.'},
+};
+const MODES = {
+  even:    {name:'Even', desc:'Every tail the same width, every pin the same width.'},
+  vary:    {name:'Variable widths', desc:'Set each tail’s relative width and each pin’s width. Tails share what the pins leave.'},
+  uneven:  {name:'Uneven spacing', desc:'Every tail the same width; the gaps between them change across the board.'},
+  grouped: {name:'Grouped pins', desc:'Clusters of pins with small tails between them. At the edges they add glue lines where boards tend to lift.'},
+};
+// Weight curves: c is 1 at the centre of the board, 0 at the edges.
+const cen = (i, k) => k > 1 ? 1 - Math.abs(i - (k - 1) / 2) / ((k - 1) / 2) : 1;
+const PRESETS = {
+  vary: [['Equal', () => 1], ['Wide centre', (i, k) => 1 + 0.8 * cen(i, k)], ['Narrow centre', (i, k) => 1.8 - 0.8 * cen(i, k)], ['Alternating', i => i % 2 ? 0.6 : 1]],
+  uneven: [['Equal', () => 1], ['Tighter at edges', (i, k) => 0.5 + cen(i, k)], ['Tighter in centre', (i, k) => 1.5 - cen(i, k)]],
+};
+const DEF = {paper:'a4', j:'through', mode:'even', u:'cm', w:290, d:19, tt:19, lap:5, ppOn:false, pp:1, ptOn:false, pt:1, n:5, r:'6', rc:6, p:8, h:6, T:40, sp:6, sk:50,
+             ga:'edges', gc:2, st:12, tw:[], pw:[], qw:[]}; // lengths in mm
+const KEY = 'dovetail-layout-v1';
+const LEN = ['w', 'd', 'tt', 'lap', 'pp', 'pt', 'p', 'h', 'T', 'sp', 'st'];
+let S;
+try { S = {...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch { S = {...DEF}; }
+if (!TYPES[S.j]) S.j = DEF.j;
+if (!MODES[S.mode]) S.mode = DEF.mode;
+for (const a of ['tw', 'pw', 'qw']) if (!Array.isArray(S[a])) S[a] = [];
+
+$('j').innerHTML = Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('');
+$('mode').innerHTML = Object.entries(MODES).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join('');
+
+const round = (v, dp) => +v.toFixed(dp);
+const dpU = () => S.u === 'mm' ? 2 : 4;
+function fmt(mm) {
+  if (S.u === 'mm') return round(mm, 1) + ' mm';
+  if (S.u === 'cm') return round(mm / 10, 2) + ' cm';
+  const inch = mm / 25.4, n32 = Math.round(inch * 32);
+  let whole = Math.floor(n32 / 32), rem = n32 % 32, den = 32;
+  while (rem && rem % 2 === 0) { rem /= 2; den /= 2; }
+  const frac = (whole ? whole + (rem ? ' ' : '') : (rem ? '' : '0')) + (rem ? rem + '/' + den : '');
+  return round(inch, 3) + '″ (≈' + frac + '″)';
+}
+const short = mm => S.u === 'in' ? round(mm / 25.4, 3) + '″' : S.u === 'cm' ? round(mm / 10, 2) + '' : round(mm, 1) + '';
+const range = (a, b) => Math.abs(a - b) < 0.05 ? fmt(a) : short(a) + ' – ' + fmt(b);
+
+// Keep the per-tail and per-pin arrays the right length.
+function fit() {
+  const n = Math.max(1, S.n | 0), pad = (a, len, v) => { a.length = Math.min(a.length, len); while (a.length < len) a.push(v); };
+  pad(S.tw, n, 1); pad(S.pw, n - 1, S.p); pad(S.qw, n - 1, 1);
+}
+function renderLists() {
+  fit();
+  const m = S.mode, box = $('lists');
+  $('presets').innerHTML = (PRESETS[m] || []).map(([name], i) => `<button type="button" data-p="${i}">${name}</button>`).join('');
+  const field = (a, i, label, v, step) => `<label>${label}<input type="number" step="${step}" min="0" inputmode="decimal" data-a="${a}" data-i="${i}" value="${v}"></label>`;
+  if (m === 'vary') box.innerHTML =
+      `<p class="sub">Relative tail widths <small>1 is average</small></p><div class="list">${S.tw.map((v, i) => field('tw', i, 'Tail ' + (i + 1), round(v, 3), '0.1')).join('')}</div>`
+    + (S.n > 1 ? `<p class="sub">Pin widths <small>Narrow face, ${S.u === 'in' ? 'inches' : S.u}</small></p><div class="list">${S.pw.map((v, i) => field('pw', i, 'Pin ' + (i + 1), round(v / F[S.u], dpU()), '0.1')).join('')}</div>` : '');
+  else if (m === 'uneven') box.innerHTML = S.n > 1
+      ? `<p class="sub">Relative pin widths <small>1 is average</small></p><div class="list">${S.qw.map((v, i) => field('qw', i, 'Pin ' + (i + 1), round(v, 3), '0.1')).join('')}</div>`
+      : `<p class="sub">Add a second tail to vary the spacing.</p>`;
+  else box.innerHTML = '';
+}
+
+function showFields() {
+  const t = TYPES[S.j], m = S.mode;
+  $('jdesc').textContent = t.desc;
+  $('mdesc').textContent = MODES[m].desc;
+  $('lapw').hidden = !t.blind;
+  $('houndw').hidden = !t.hound;
+  $('rcw').hidden = S.r !== 'c';
+  $('pw_').hidden = m === 'vary' || m === 'uneven';
+  $('Tw').hidden = m !== 'uneven';
+  $('grpw').hidden = m !== 'grouped';
+  $('listw').hidden = !(m === 'vary' || m === 'uneven');
+  $('ndesc').hidden = m !== 'grouped';
+  $('ppw').hidden = !S.ppOn;
+  $('ptOnw').hidden = !!t.blind; $('ptnote').hidden = !t.blind;
+  $('ptw').hidden = !S.ptOn || !!t.blind;
+  $('ddesc').textContent = t.blind ? 'Tail length is this minus the lap' : 'Sets the baseline on the tail board';
+  $('pcap').textContent = t.blind
+    ? 'Outside face at the top. The lap stays solid; sockets are cut from the inside face.'
+    : 'Outside face at the top. Pins are narrowest on the outside face.';
+}
+function fillInputs() {
+  for (const k of LEN) $(k).value = round(S[k] / F[S.u], dpU());
+  for (const k of ['n', 'r', 'rc', 'j', 'sk', 'mode', 'ga', 'gc']) $(k).value = S[k];
+  for (const b of $('units').children) b.setAttribute('aria-pressed', b.dataset.u === S.u);
+  $('ppOn').checked = !!S.ppOn; $('ptOn').checked = !!S.ptOn;
+  showFields(); renderLists();
+}
+function readInputs() {
+  for (const k of LEN) { const v = parseFloat($(k).value); S[k] = isFinite(v) ? v * F[S.u] : NaN; }
+  S.n = parseInt($('n').value, 10); S.gc = parseInt($('gc').value, 10);
+  S.rc = parseFloat($('rc').value); S.sk = parseFloat($('sk').value);
+  for (const k of ['r', 'j', 'mode', 'ga']) S[k] = $(k).value;
+  S.ppOn = $('ppOn').checked; S.ptOn = $('ptOn').checked;
+  showFields();
+}
+
+// Lay out the joint left to right as a list of pieces: h half pin, p pin, t tail, s small tail.
+function sequence(D, o) {
+  const {w, n, p, h, mode} = S, seq = [];
+  const tail = (wd, name) => seq.push({k:'t', w:wd, name});
+  if (mode === 'vary') {
+    const sum = S.tw.reduce((a, b) => a + b, 0), rem = w - 2 * h - S.pw.reduce((a, b) => a + b, 0);
+    if (!(sum > 0) || S.tw.some(v => !(v > 0)) || S.pw.some(v => !(v >= 0))) return 'Every tail needs a weight above 0 and every pin a width.';
+    seq.push({k:'h', w:h});
+    S.tw.forEach((v, i) => { tail(rem * v / sum, 'Tail ' + (i + 1)); if (i < n - 1) seq.push({k:'p', w:S.pw[i]}); });
+  } else if (mode === 'uneven' && n > 1) {
+    const sum = S.qw.reduce((a, b) => a + b, 0), rem = w - 2 * h - n * S.T;
+    if (!(S.T > 0)) return 'Enter a tail width.';
+    if (!(sum > 0) || S.qw.some(v => !(v >= 0))) return 'Every pin needs a weight of 0 or more.';
+    if (rem <= 0) return 'The tails and half-pins are wider than the board. Use narrower tails or fewer of them.';
+    seq.push({k:'h', w:h});
+    for (let i = 0; i < n; i++) { tail(S.T, 'Tail ' + (i + 1)); if (i < n - 1) seq.push({k:'p', w:rem * S.qw[i] / sum}); }
+  } else if (mode === 'grouped') {
+    const c = S.gc, st = S.st;
+    if (!(c >= 1) || !(st > 0)) return 'Enter the number and width of the small tails.';
+    const grp = () => { for (let i = 0; i < c; i++) seq.push({k:'s', w:st}, {k:'p', w:p}); };
+    const edges = S.ga === 'edges', used = edges ? 2 * c * (st + p) + (n - 1) * p : (n - 1) * (p + c * (st + p));
+    const G = (w - 2 * h - used) / n;
+    seq.push({k:'h', w:h});
+    if (edges) grp();
+    for (let i = 0; i < n; i++) {
+      tail(G, 'Tail ' + (i + 1));
+      if (i < n - 1) { seq.push({k:'p', w:p}); if (!edges) grp(); }
+    }
+    if (edges) seq.push(...seq.slice(1, 1 + 2 * c).reverse());
+  } else {
+    const G = (w - 2 * h - (n - 1) * p) / n;
+    seq.push({k:'h', w:h});
+    for (let i = 0; i < n; i++) { tail(G, 'Tail ' + (i + 1)); if (i < n - 1) seq.push({k:'p', w:p}); }
+  }
+  seq.push({k:'h', w:h});
+  return seq;
+}
+
+// Geometry: y runs from the end of the tail board (0) to its baseline (D).
+function calc() {
+  const t = TYPES[S.j], ratio = S.r === 'c' ? S.rc : +S.r;
+  const {w, d, n, p, h} = S, lap = t.blind ? S.lap : 0, sp = t.hound ? S.sp : 0, sk = t.hound ? S.sk : 0;
+  const needP = S.mode === 'even' || S.mode === 'grouped';
+  if (![w, d, h, ratio, lap, sp, sk, S.tt].every(isFinite) || !(S.tt > 0) || (needP && !isFinite(p)) || !(n >= 1) || w <= 0 || d <= 0 || ratio <= 0 || h < 0 || lap < 0 || sp < 0 || (needP && p < 0))
+    return {err: 'Fill in every field with a positive number.'};
+  if (t.blind && lap >= d) return {err: 'The lap must be thinner than the pin board.'};
+  const pp = S.ppOn ? S.pp : 0, pt = S.ptOn && !t.blind ? S.pt : 0;
+  if (!(pp >= 0) || !(pt >= 0)) return {err: 'Enter how far the pins or tails stand proud, 0 or more.'};
+  if (t.hound && !(sk > 0 && sk < 100)) return {err: 'Short pin depth must be between 1 and 99%.'};
+  const D = d - lap, o = D / ratio, k = D * sk / 100, m = k / ratio;
+  const seq = sequence(D, o);
+  if (typeof seq === 'string') return {err: seq};
+  const r = {t, ratio, D, lap, o, k, m, pp, pt, angle: Math.atan(1 / ratio) * 180 / Math.PI};
+  const main = seq.filter(q => q.k === 't');
+  if (seq.some(q => q.k !== 'h' && !(q.w > 0))) return {err: 'The pieces don’t fit across the board. Use fewer tails, or narrower pins or small tails.'};
+  if (seq.some(q => (q.k === 't' || q.k === 's') && q.w - 2 * o <= 0)) return {err: 'Some tails would come to a point before the baseline. Make them wider, use fewer of them, or use a shallower slope.'};
+  if (t.hound && main.some(q => (q.w - sp) / 2 - 2 * m <= 0)) return {err: 'The half-tails are too narrow. Use a narrower or shallower short pin, or fewer tails.'};
+
+  const rows = [], polys = [], top = [], bottom = [], halves = [], tailP = [], pinP = [];
+  let x = 0, pinNo = 0;
+  seq.forEach((q, idx) => {
+    const a = x, W = q.w;
+    if (q.k === 'h') {
+      const xb = idx ? a - o : 0;
+      rows.push({name:'Half pin', cls:'p', x:a, wEnd:W, xBase:xb, wBase:W + o}); top.push([a, W, 0]); bottom.push([xb, W + o]);
+      pinP.push([[a,0],[a+W,0],[xb+W+o,D],[xb,D]]);
+    } else if (q.k === 'p') {
+      rows.push({name:'Pin', cls:'p', x:a, wEnd:W, xBase:a - o, wBase:W + 2 * o}); top.push([a, W, 0]); bottom.push([a - o, W + 2 * o]);
+      pinP.push([[a,0],[a+W,0],[a+W+o,D],[a-o,D]]);
+    } else {
+      const small = q.k === 's';
+      rows.push({name: small ? 'Small tail' : q.name, cls: small ? 'st' : 't', x:a, wEnd:W, xBase:a + o, wBase:W - 2 * o});
+      if (t.hound && !small) {
+        const s = (W - sp) / 2; halves.push(s);
+        polys.push([[a,0],[a+s,0],[a+s-m,k],[a+s+sp+m,k],[a+s+sp,0],[a+W,0],[a+W-o,D],[a+o,D]]);
+        tailP.push([[a,0],[a+s,0],[a+s-m,k],[a+m,k]], [[a+s+sp,0],[a+W,0],[a+W-m,k],[a+s+sp+m,k]], [[a+m,k],[a+W-m,k],[a+W-o,D],[a+o,D]]);
+        pinP.push([[a+s,0],[a+s+sp,0],[a+s+sp+m,k],[a+s-m,k]]);
+        rows.push({name:'· left half', cls:'s', x:a, wEnd:s},
+                  {name:'· short pin*', cls:'s', x:a + s, wEnd:sp, xBase:a + s - m, wBase:sp + 2 * m},
+                  {name:'· right half', cls:'s', x:a + s + sp, wEnd:s});
+        top.push([a, s, 1], [a + s, sp, 0], [a + s + sp, s, 1]);
+      } else {
+        polys.push([[a,0],[a+W,0],[a+W-o,D],[a+o,D]]);
+        tailP.push([[a,0],[a+W,0],[a+W-o,D],[a+o,D]]);
+        top.push([a, W, 1]);
+      }
+    }
+    x += W;
+  });
+  const mw = main.map(q => q.w), pins = seq.filter(q => q.k === 'p').map(q => q.w);
+  return Object.assign(r, {rows, polys, top, bottom, halves, seq, tailP, pinP,
+    tMin: Math.min(...mw), tMax: Math.max(...mw), pMin: Math.min(...pins), pMax: Math.max(...pins), nPins: pins.length});
+}
+
+function draw(svg, r, mode) {
+  const W = svg.clientWidth || 600, M = 8, sc = (W - 2 * M) / S.w, tails = mode === 'tails';
+  const y0 = 34, Hj = (tails ? r.D : S.d) * sc, below = tails ? Math.max(Hj * 1.4, 40) : 0;
+  const H = y0 + Hj + below + (tails ? 8 : 34);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  const X = mm => M + mm * sc, Y = mm => y0 + mm * sc, bw = S.w * sc;
+  const pts = (pl, dy) => pl.map(([a, b]) => X(a) + ',' + Y(b + dy)).join(' ');
+  let s = `<defs><pattern id="g${mode}" width="10" height="${tails ? 60 : 10}" patternUnits="userSpaceOnUse">`
+    + (tails ? `<path d="M0 0v60M5 0v60" stroke="var(--grain)" stroke-width=".7" opacity=".5"/>`
+             : `<circle cx="5" cy="5" r="3" fill="none" stroke="var(--grain)" stroke-width=".7" opacity=".6"/>`)
+    + `</pattern></defs>`;
+  const wood = (shape) => shape.replace('/>', ` fill="var(--wood)" stroke="var(--ink)" stroke-width="1.2"/>`) + shape.replace('/>', ` fill="url(#g${mode})"/>`);
+  if (tails) {
+    s += `<rect x="${X(0)}" y="${y0}" width="${bw}" height="${Hj}" fill="var(--waste)" stroke="var(--line)"/>`;
+    s += wood(`<rect x="${X(0)}" y="${y0 + Hj}" width="${bw}" height="${below}"/>`);
+    for (const pl of r.polys) s += wood(`<polygon points="${pts(pl, 0)}"/>`);
+    s += `<line x1="${X(0) - 4}" x2="${X(S.w) + 4}" y1="${y0 + Hj}" y2="${y0 + Hj}" stroke="var(--pencil)" stroke-width="1.5" stroke-dasharray="6 4"/>`
+       + `<text x="${X(S.w) - 4}" y="${y0 + Hj - 6}" text-anchor="end" class="pen">baseline</text>`;
+    for (const [a, wd, strong] of r.top) s += label(X(a + wd / 2), y0 - 10, wd, strong);
+  } else {
+    s += wood(`<rect x="${X(0)}" y="${y0}" width="${bw}" height="${Hj}"/>`);
+    for (const pl of r.polys) s += `<polygon points="${pts(pl, r.lap)}" fill="var(--waste)" stroke="var(--ink)" stroke-width="1.2"/>`;
+    if (r.lap) s += `<line x1="${X(0) - 4}" x2="${X(S.w) + 4}" y1="${Y(r.lap)}" y2="${Y(r.lap)}" stroke="var(--pencil)" stroke-width="1.5" stroke-dasharray="6 4"/>`
+                 + `<text x="${X(S.w) - 4}" y="${Y(r.lap) - 6}" text-anchor="end" class="pen">lap</text>`;
+    else for (const [a, wd, strong] of r.top) s += label(X(a + wd / 2), y0 - 10, wd, !strong);
+    for (const [a, wd] of r.bottom) s += label(X(a + wd / 2), y0 + Hj + 20, wd, 1);
+  }
+  svg.innerHTML = s;
+  function label(cx, y, wd, strong) {
+    const txt = short(wd);
+    return wd * sc > txt.length * 7 + 4 ? `<text x="${cx}" y="${y}" text-anchor="middle" class="${strong ? 'lbl' : ''}">${txt}</text>` : '';
+  }
+}
+
+function table(r) {
+  const unit = S.u === 'in' ? 'inches' : S.u, c = v => v == null ? '—' : short(v);
+  const note = `All values in ${unit}. “End” is the end of the tail board${r.lap ? ', which sits against the lap' : ' (the pin board’s outside face)'}.`
+    + (r.t.hound ? ' *Short pin baseline columns give its width and start at its bottom, ' + short(r.k) + ' down from the end.' : '')
+    + (r.pt ? ` With proud tails the board runs ${short(r.pt)} past the “end” line, where each tail is ${short(r.pt / r.ratio)} wider on each side.` : '');
+  $('tbl').innerHTML = `<caption class="note" style="caption-side:bottom;text-align:left;padding-top:8px">${note}</caption>`
+    + `<thead><tr><th>Part</th><th>Starts at, end</th><th>Width, end</th><th>Starts at, baseline</th><th>Width, baseline</th></tr></thead><tbody>`
+    + r.rows.map(q => `<tr class="${q.cls}"><td>${q.name}</td><td>${c(q.x)}</td><td>${c(q.wEnd)}</td><td>${c(q.xBase)}</td><td>${c(q.wBase)}</td></tr>`).join('')
+    + `</tbody>`;
+}
+
+// Push the end of a tail outward by `by`, continuing its sloped sides (for proud tails).
+function extend(pl, by) {
+  if (!by) return pl;
+  return pl.map(([x, y], i) => {
+    if (Math.abs(y) > 1e-9) return [x, y];
+    const a = pl[(i + pl.length - 1) % pl.length], b = pl[(i + 1) % pl.length], q = a[1] > 1e-9 ? a : b;
+    return [x - (q[0] - x) / q[1] * by, -by];
+  });
+}
+// Both boards as layers along the pin board's length (model y). Polygons are in (x, depth into the pin board).
+function boards(r) {
+  const {w, d, tt} = S, lap = r.lap, z = pl => pl.map(([x, y]) => [x, lap + y]);
+  const L = Math.max(2.5 * d, 0.3 * w), Lp = Math.max(2.5 * tt, 0.3 * w), rect = (z0, z1) => [[0, z0], [w, z0], [w, z1], [0, z1]];
+  return [
+    {name:'Tail board', part:'tail', layers:[{y0:0, y1:tt, pieces:[...r.tailP.map(p => z(extend(p, r.pt))), rect(d, d + L)]}]},
+    {name:'Pin board', part:'pin', layers:[
+      {y0:-r.pp, y1:tt, pieces:[...r.pinP.map(z), ...(lap ? [rect(0, lap)] : [])]},
+      {y0:tt, y1:tt + Lp, pieces:[rect(0, d)]}],
+     gaps:[r.polys.map(z)]},
+  ];
+}
+const prisms = B => B.flatMap(b => b.layers.flatMap(l => l.pieces.map(poly => ({poly, y0:l.y0, y1:l.y1, part:b.part}))));
+const has3D = !!window.Dove3D;
+let lastR = null;
+
+function render() {
+  const r = calc(), e = $('err');
+  e.textContent = r.err || ''; e.hidden = !r.err;
+  if (r.err) { $('figs').innerHTML = ''; $('tails').innerHTML = $('pins').innerHTML = $('tbl').innerHTML = ''; if (has3D) Dove3D.update([], {slide:0}); $('stl').disabled = $('step').disabled = true; lastR = null; return; }
+  $('stl').disabled = false; $('step').disabled = !window.DoveSTEP;
+  const H = r.t.hound, same = r.tMax - r.tMin < 0.05;
+  const small = r.seq.find(q => q.k === 's');
+  const figs = [
+    H ? [r.halves.length > 1 && Math.max(...r.halves) - Math.min(...r.halves) > 0.05 ? 'Half-tails at the end' : 'Each half-tail at the end', range(Math.min(...r.halves), Math.max(...r.halves))] : null,
+    [same ? 'Tail at baseline' : 'Tails at baseline', range(r.tMin - 2 * r.o, r.tMax - 2 * r.o)],
+    small ? ['Small tail at baseline', fmt(small.w - 2 * r.o)] : null,
+    r.nPins ? [r.pMax - r.pMin < 0.05 ? 'Pin at its narrowest' : 'Pins at their narrowest', range(r.pMin, r.pMax)] : null,
+    r.nPins ? [r.pMax - r.pMin < 0.05 ? 'Pin at its widest' : 'Pins at their widest', range(r.pMin + 2 * r.o, r.pMax + 2 * r.o)] : null,
+    H ? ['Short pin at its bottom', fmt(S.sp + 2 * r.m)] : null,
+    ['Baseline on tail board', fmt(r.D + r.pt)],
+    ['Baseline on pin board', fmt(S.tt + r.pp)],
+    ['Slope offset per side', fmt(r.o)],
+    ['Bevel angle from square', round(r.angle, 2) + '°'],
+  ].filter(Boolean);
+  const head = (H ? (same ? 'Each tail pair' : 'Tail pairs') : (same ? 'Each tail' : 'Tails')) + (same ? ', at its widest' : ', at their widest');
+  $('figs').innerHTML =
+    `<div class="fig"><span>${head}</span><div class="big">${range(r.tMin, r.tMax)}</div></div>`
+    + figs.map(([k, v]) => `<div class="fig"><span>${k}</span><b>${v}</b></div>`).join('');
+  draw($('tails'), r, 'tails'); draw($('pins'), r, 'pins'); table(r);
+  if (has3D) Dove3D.update(prisms(boards(r)), {slide: (S.tt + r.pp) * 2.5});
+  lastR = r;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+}
+
+$('f').addEventListener('input', e => {
+  const a = e.target.dataset.a;
+  if (a) {
+    const v = parseFloat(e.target.value), i = +e.target.dataset.i;
+    S[a][i] = a === 'pw' ? v * F[S.u] : v;
+  } else {
+    readInputs();
+    if (['n', 'mode'].includes(e.target.id)) renderLists();
+  }
+  render();
+});
+$('f').addEventListener('submit', e => e.preventDefault());
+$('units').addEventListener('click', e => {
+  const u = e.target.dataset?.u; if (!u) return;
+  readInputs(); S.u = u; fillInputs(); render();
+});
+$('presets').addEventListener('click', e => {
+  const i = e.target.dataset?.p; if (i == null) return;
+  const f = PRESETS[S.mode][i][1], arr = S.mode === 'vary' ? S.tw : S.qw;
+  arr.forEach((_, j) => arr[j] = round(f(j, arr.length), 3));
+  renderLists(); render();
+});
+$('reset').addEventListener('click', () => { S = {...DEF, u:S.u, j:S.j, mode:S.mode, tw:[], pw:[], qw:[]}; fillInputs(); render(); });
+$('copy').addEventListener('click', async () => {
+  const text = [...$('tbl').rows].map(tr => [...tr.cells].map(c => c.textContent).join('\t')).join('\n');
+  const b = $('copy');
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Copy blocked'; }
+  setTimeout(() => b.textContent = 'Copy table', 1500);
+});
+if (has3D) {
+  if (!Dove3D.mount($('m3'))) { $('m3').hidden = true; $('m3err').hidden = false; }
+} else { $('m3').hidden = true; $('m3err').textContent = 'The 3D viewer file (js/model3d.js) didn’t load.'; $('m3err').hidden = false; }
+$('sep').addEventListener('input', e => has3D && Dove3D.separate(+e.target.value));
+$('view').addEventListener('click', () => has3D && Dove3D.resetView());
+// In Claude the page saves through the downloads capability; opened from disk it uses a normal download link.
+let dl = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; }, () => {});
+async function save(name, data, msg = $('stlmsg')) {
+  if (window.claude && window.claude.use) {
+    if (!dl) { msg.textContent = 'Downloads aren’t available in this view. Open the page from its own file to save it.'; return; }
+    try { await dl.save({filename:name, data}); msg.textContent = 'Saved ' + name + '.'; }
+    catch (e) { msg.textContent = e && e.code === 'declined' ? 'Download cancelled.' : 'The download didn’t go through' + (e && e.message ? ': ' + e.message : '.'); }
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([data], {type:'application/octet-stream'})), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  msg.textContent = 'Saved ' + name + '.';
+}
+const fileBase = () => `dovetail-${S.j}-${S.mode}`;
+$('stl').addEventListener('click', () => { if (has3D && Dove3D.triangles()) save(fileBase() + '.stl', Dove3D.stl()); });
+$('step').addEventListener('click', () => {
+  if (!lastR || !window.DoveSTEP) return;
+  let text;
+  try { text = DoveSTEP.build(boards(lastR), fileBase() + '.step'); }
+  catch (e) { $('stlmsg').textContent = 'Couldn’t build the STEP file: ' + e.message; return; }
+  save(fileBase() + '.step', text);
+});
+$('paper').value = S.paper === 'letter' ? 'letter' : 'a4';
+$('paper').addEventListener('change', e => { S.paper = e.target.value; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} });
+$('pdf').addEventListener('click', () => {
+  const r = lastR, msg = $('pdfmsg');
+  if (!r || !window.DoveTemplate) { msg.textContent = 'Fix the layout above first.'; return; }
+  const geo = {w:S.w, d:S.d, tt:S.tt, lap:r.lap, D:r.D, pt:r.pt, pp:r.pp, blind:!!r.t.blind, paper:S.paper, unit:S.u === 'in' ? 'in' : 'mm',
+    tails: r.polys.map(p => extend(p, r.pt)), sockets: r.polys.map(p => p.map(([x, y]) => [x, r.lap + y])),
+    summary: `${r.t.name}, ${MODES[S.mode].name.toLowerCase()} spacing, ${S.n} tails at 1:${round(r.ratio, 2)}. Board ${fmt(S.w)} wide, pin board ${fmt(S.d)}, tail board ${fmt(S.tt)} thick.`};
+  let pdf;
+  try { pdf = DoveTemplate.build(geo); } catch (e) { msg.textContent = 'Couldn’t build the template: ' + e.message; return; }
+  save(fileBase() + '-template.pdf', pdf, msg);
+});
+let lastW = 0;
+const ro = new ResizeObserver(() => { const w = $('tails').clientWidth; if (w !== lastW) { lastW = w; render(); } });
+ro.observe($('tails'));
+
+fillInputs(); render();
+}
+</script>
+</body>
+</html>
